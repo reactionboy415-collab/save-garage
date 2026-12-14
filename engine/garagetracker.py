@@ -11,8 +11,8 @@ WHAT THE GAME DOES
   SARC0005, the Autosave) and the mega save keep:
   * the unlock list in CodeSaveBlocks section 6df5d2cf: 74113c00 goes from 0 to 15, 143011d4 from 0 to 2;
   * ScriptAmbientObjective (86572177): the 'showroomcontact' list $0xf0bdb803, entry $0xe30a73b2 = 7915dfdf, gets the
-    bit 0x40 in $0x4b621302 (61 -> 125; later saves have 127, which keeps it);
-  * ScriptContentPersistent (c5c89169): the bool list $0x7e28a2a9 gains 1b81b212 and 247feca8, both true. The game
+    bits 0x40 and 0x02 in $0x4b621302 (61 -> 127; later saves have 127);
+  * ScriptContentPersistent (c5c89169): the bool list $0x7e28a2a9 gains 1b81b212, 247feca8 and 327feca8, all true. The game
     appends new entries at the end of that list.
   The mission's content tags, tutorials and other side effects are not copied.
 
@@ -21,10 +21,10 @@ PS5 TEST (4 Dec 2026, /home/helm/sandbox/tracker-test): on SARC0003 (Chapter 3) 
   yet: whether Randy still offers "¡Dale Mamba!" afterwards, which is why the page says he may not.
 
 WHAT IT CHANGES (apply): only the values above, spliced into the game's own text, each to the value the game writes:
-  74113c00 set to 15 and 143011d4 given the bit 2 (OR); the 0x40 bit ORed into the showroomcontact entry; the two bools
-  set true where they are and appended at the end of the list where they are missing. A value already as the game
-  leaves it is left alone, so applying it again changes nothing. Nothing is written when the save already has the
-  mission done (tasks.records lists e3d0f7e5): the game has unlocked it itself.
+  74113c00 set to 15 and 143011d4 given the bit 2 (OR); the 0x40 and 0x02 bits ORed into the showroomcontact entry;
+  the three bools set true where they are and appended at the end of the list where they are missing. A value already
+  as the game leaves it is left alone, so applying it again changes nothing. Nothing is written when the save already
+  has the mission done (tasks.records lists e3d0f7e5): the game has unlocked it itself.
 
 CHECKED (FeatureError, nothing written)
   tracker_too_early: the save has no showroomcontact entry 7915dfdf yet (before Randy is met, Chapter 1 saves A0 and
@@ -46,10 +46,10 @@ SEC_UNLOCK = 0x6df5d2cf
 UNLOCK_SET = {0x74113c00: 15}             # set to this state
 UNLOCK_OR = {0x143011d4: 2}               # given this bit
 SEC_AO = 0x86572177
-AO_LIST, AO_ID, AO_VAL, AO_KEY, AO_BIT = '$0xf0bdb803', '$0xe30a73b2', '$0x4b621302', '0x7915dfdf', 0x40
+AO_LIST, AO_ID, AO_VAL, AO_KEY, AO_BIT = '$0xf0bdb803', '$0xe30a73b2', '$0x4b621302', '0x7915dfdf', 0x42
 SEC_SCP = 0xc5c89169
 SCP_LIST, SCP_ID, SCP_VAL = '$0x7e28a2a9', '$0x6098a50e', '$0xf4e53011'
-SCP_BOOLS = ('0x1b81b212', '0x247feca8')  # appended in this order, as the game wrote them
+SCP_BOOLS = ('0x1b81b212', '0x247feca8', '0x327feca8')  # appended in this order, as the game wrote them
 def _is_int(x):
     return isinstance(x, int) and not isinstance(x, bool)
 
@@ -208,7 +208,7 @@ def apply(b):
         changed.append({'what': 'garage', 'step': 'tracker', 'part': 'ambientObjective', 'section': fl.hexid(SEC_AO),
                         'id': AO_KEY[2:], 'from': old, 'to': old | AO_BIT, 'experimental': True,
                         'label': 'Tracker removal: showroom contact'})
-    # (3) the two bools: set true in place, or appended at the end of the list as the game appends them
+    # (3) the three bools: set true in place, or appended at the end of the list as the game appends them
     t = s.text(SEC_SCP)
     ls, le = fl.walk(t, SCRIPT, fl.key(SEC_SCP), DATA, SCP_LIST)
     if t[ls] != ord('[') or t[le - 1] != ord(']'):
